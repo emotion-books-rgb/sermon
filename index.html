@@ -361,8 +361,8 @@ function renderPlaylists(tab) {
 
   grid.innerHTML = list.map(p => `
     <div class="card" onclick="openPlaylist('${p.id}','${p.title.replace(/'/g,"\\'")}')">
-      <div class="card-thumb">
-        ${p.emoji ? `<span class="emoji">${p.emoji}</span>` : YT_ICON}
+      <div class="card-thumb" id="thumb-${p.id}">
+        ${YT_ICON}
       </div>
       <div class="card-info">
         <div class="card-title">${p.title}</div>
@@ -371,6 +371,25 @@ function renderPlaylists(tab) {
       </div>
     </div>
   `).join('');
+
+  // 썸네일 비동기 로드
+  loadThumbnails(list);
+}
+
+async function loadThumbnails(list) {
+  const ids = list.map(p => p.id).join(',');
+  try {
+    const url = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${ids}&maxResults=50&key=${YT_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    (data.items || []).forEach(item => {
+      const thumb = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url;
+      if (thumb) {
+        const el = document.getElementById('thumb-' + item.id);
+        if (el) el.innerHTML = `<img src="${thumb}" alt="" loading="lazy">`;
+      }
+    });
+  } catch(e) {}
 }
 
 async function openPlaylist(listId, title) {
