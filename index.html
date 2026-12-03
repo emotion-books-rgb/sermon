@@ -382,10 +382,16 @@ async function loadThumbnails(list) {
     const url = `https://www.googleapis.com/youtube/v3/playlists?part=snippet&id=${ids}&maxResults=50&key=${YT_API_KEY}`;
     const res = await fetch(url);
     const data = await res.json();
+    // id → thumbnail 맵 생성
+    const thumbMap = {};
     (data.items || []).forEach(item => {
-      const thumb = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url;
+      thumbMap[item.id] = item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url;
+    });
+    // PLAYLISTS 순서대로 적용
+    list.forEach(p => {
+      const thumb = thumbMap[p.id];
       if (thumb) {
-        const el = document.getElementById('thumb-' + item.id);
+        const el = document.getElementById('thumb-' + p.id);
         if (el) el.innerHTML = `<img src="${thumb}" alt="" loading="lazy">`;
       }
     });
