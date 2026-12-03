@@ -429,8 +429,12 @@ async function openPlaylist(listId, title) {
       return;
     }
 
-    // 최신순 정렬 (역순)
-    allItems.reverse();
+    // 최신순 정렬 (publishedAt 기준)
+    allItems.sort((a, b) => {
+      const da = a.snippet?.publishedAt || '';
+      const db = b.snippet?.publishedAt || '';
+      return db.localeCompare(da);
+    });
 
     document.getElementById('videoList').innerHTML = `<div class="video-list">${
       allItems.map((item, i) => {
