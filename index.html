@@ -200,27 +200,6 @@
     .modal-player { position: relative; width: 100%; aspect-ratio: 16/9; }
     .modal-player iframe { width: 100%; height: 100%; border: none; display: block; }
 
-    /* 최신 영상 */
-    .latest-wrap {
-      background: var(--navy-deep);
-      padding: 24px 0 28px;
-      margin-bottom: 28px;
-      border-bottom: 2px solid var(--gold);
-    }
-    .latest-inner { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; gap: 24px; align-items: flex-start; }
-    .latest-label { font-size: 11px; color: var(--gold); letter-spacing: 2px; margin-bottom: 10px; font-family: 'Noto Serif KR', serif; }
-    .latest-player { flex: 1; min-width: 0; }
-    .latest-player iframe { width: 100%; aspect-ratio: 16/9; border: none; border-radius: 8px; display: block; }
-    .latest-info { width: 280px; flex-shrink: 0; }
-    .latest-title { font-size: 16px; font-weight: 500; color: #fff; line-height: 1.5; margin-bottom: 8px; }
-    .latest-date { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 16px; }
-    .latest-playlist { font-size: 12px; color: rgba(255,255,255,0.5); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
-    .latest-playlist span { color: var(--gold); }
-    @media (max-width: 700px) {
-      .latest-inner { flex-direction: column; }
-      .latest-info { width: 100%; }
-    }
-
     /* 푸터 */
     footer { background: var(--navy-deep); color: rgba(255,255,255,0.4); text-align: center; padding: 24px; font-size: 12px; }
     footer a { color: var(--gold); text-decoration: none; }
@@ -256,21 +235,6 @@
   <p>서대문교회 유튜브 채널</p>
 </div>
 
-<!-- 최신 영상 (탭별) -->
-<div id="latestWrap" class="latest-wrap" style="display:none;">
-  <div class="latest-inner">
-    <div class="latest-player">
-      <div class="latest-label">최신 영상</div>
-      <iframe id="latestIframe" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
-    </div>
-    <div class="latest-info">
-      <div class="latest-label">지금 재생 중</div>
-      <div class="latest-title" id="latestTitle">불러오는 중...</div>
-      <div class="latest-date" id="latestDate"></div>
-      <div class="latest-playlist" id="latestPlaylist"></div>
-    </div>
-  </div>
-</div>
 
 <div class="content">
 
@@ -451,65 +415,6 @@ function closeModalBtn() {
 function closeModal(e) { if (e.target.id === 'playerModal') closeModalBtn(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModalBtn(); });
 
-// ── 최신 영상 로딩 ──────────────────────────────
-async function loadLatest(tab) {
-  const wrap = document.getElementById('latestWrap');
-  if (tab === 'home') { wrap.style.display = 'none'; return; }
-
-  const list = PLAYLISTS[tab];
-  if (!list || list.length === 0) { wrap.style.display = 'none'; return; }
-
-  const playlist = list[0];
-  wrap.style.display = '';
-  document.getElementById('latestTitle').textContent = '불러오는 중...';
-  document.getElementById('latestDate').textContent = '';
-  document.getElementById('latestPlaylist').innerHTML = `재생목록: <span>${playlist.title}</span>`;
-
-  // 방법1: corsproxy.io 로 RSS 시도
-  const rssUrl = `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist.id}`;
-  const proxies = [
-    `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`,
-    `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`
-  ];
-
-  for (let i = 0; i < proxies.length; i++) {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch(proxies[i], { signal: controller.signal });
-      clearTimeout(timer);
-
-      let text;
-      if (proxies[i].includes('allorigins')) {
-        const data = await res.json();
-        text = data.contents;
-      } else {
-        text = await res.text();
-      }
-
-      const parser = new DOMParser();
-      const xml = parser.parseFromString(text, 'text/xml');
-      const entry = xml.querySelector('entry');
-      if (!entry) continue;
-
-      const videoId = entry.querySelector('videoId')?.textContent || '';
-      const vtitle = entry.querySelector('title')?.textContent || '';
-      const published = entry.querySelector('published')?.textContent?.slice(0,10) || '';
-
-      document.getElementById('latestTitle').textContent = vtitle;
-      document.getElementById('latestDate').textContent = published;
-      document.getElementById('latestIframe').src = `https://www.youtube.com/embed/${videoId}`;
-      return;
-    } catch(e) { continue; }
-  }
-
-  // 모든 프록시 실패 시 → 플레이리스트 iframe으로 대체
-  document.getElementById('latestTitle').textContent = playlist.title + ' — 최신 영상';
-  document.getElementById('latestDate').textContent = '';
-  document.getElementById('latestIframe').src =
-    `https://www.youtube.com/embed/videoseries?list=${playlist.id}`;
-}
-
 // ── 탭 전환 ──────────────────────────────────────
 function goTab(tab) {
   currentTab = tab;
@@ -522,9 +427,6 @@ function goTab(tab) {
 
   // 히어로: 홈일 때만
   document.getElementById('hero').style.display = tab === 'home' ? '' : 'none';
-
-  // 최신 영상
-  loadLatest(tab);
 
   // 화면 전환
   document.getElementById('screen-list').classList.add('active');
