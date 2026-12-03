@@ -429,11 +429,11 @@ async function openPlaylist(listId, title) {
       return;
     }
 
-    // 최신순 정렬 (publishedAt 기준)
+    // 최신순 정렬 (publishedAt 내림차순)
     allItems.sort((a, b) => {
-      const da = a.snippet?.publishedAt || '';
-      const db = b.snippet?.publishedAt || '';
-      return db.localeCompare(da);
+      const da = new Date(a.snippet?.publishedAt || 0);
+      const db = new Date(b.snippet?.publishedAt || 0);
+      return db - da;
     });
 
     document.getElementById('videoList').innerHTML = `<div class="video-list">${
