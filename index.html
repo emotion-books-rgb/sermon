@@ -333,7 +333,7 @@ const PLAYLISTS = {
   ],
   retreat: [
     { id: 'PLrXjhLhkfyV6Kea1hab3z3lfcl46A1XH8', title: '여름수양회', emoji: '⛺' },
-    { id: 'PLrXjhLhkfyV41uCCBBOiZu8hGImZ1f5TV', title: '자매수양회', emoji: '⛺' },
+    { id: 'PLrXjhLhkfyV41uCCBBOiZu8hGImZ1f5TV', title: '자매수양회', emoji: '⛺', reverse: true },
   ],
   etc: [
     { id: 'PLrXjhLhkfyV6IGvQ5s4wBO09R69quEFcU', title: '그리스도께서 사랑하신 교회', emoji: '✝️' },
@@ -428,6 +428,10 @@ async function openPlaylist(listId, title) {
       document.getElementById('videoList').innerHTML = '<div class="loading" style="color:#aaa;">영상이 없습니다.</div>';
       return;
     }
+
+    // reverse 옵션이 있는 플레이리스트는 최신순 정렬
+    const playlistInfo = Object.values(PLAYLISTS).flat().find(p => p.id === listId);
+    if (playlistInfo?.reverse) allItems.reverse();
 
     document.getElementById('videoList').innerHTML = `<div class="video-list">${
       allItems.map((item, i) => {
