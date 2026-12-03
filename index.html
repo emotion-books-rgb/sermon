@@ -4,8 +4,437 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>서대문교회 설교</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy: #1A2744;
+      --navy-deep: #0F1A30;
+      --navy-mid: #243459;
+      --gold: #C8A86B;
+      --gold-light: #E2C98A;
+      --cream: #F5F0E8;
+      --text: #2c2c2c;
+      --border: #e0d9cc;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Noto Sans KR', sans-serif; background: #fff; color: var(--text); }
+
+    /* 헤더 */
+    header {
+      background: var(--navy-deep);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 54px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      border-bottom: 2px solid var(--gold);
+    }
+    .logo {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 16px;
+      color: #fff;
+      text-decoration: none;
+      letter-spacing: 1px;
+    }
+    .logo span { color: var(--gold); }
+    .home-link {
+      font-size: 12px;
+      color: rgba(255,255,255,0.6);
+      text-decoration: none;
+      border: 1px solid rgba(255,255,255,0.2);
+      padding: 4px 10px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .home-link:hover { color: var(--gold); border-color: var(--gold); }
+
+    /* 히어로 */
+    .hero {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy-mid) 100%);
+      color: #fff;
+      text-align: center;
+      padding: 48px 20px 40px;
+      border-bottom: 3px solid var(--gold);
+    }
+    .hero h1 {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      margin-bottom: 8px;
+    }
+    .hero p { font-size: 13px; color: rgba(255,255,255,0.6); }
+
+    /* 탭 */
+    .tabs {
+      display: flex;
+      background: var(--navy);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      padding: 14px 20px;
+      font-size: 13px;
+      color: rgba(255,255,255,0.6);
+      background: none;
+      border: none;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      transition: all 0.2s;
+      font-family: 'Noto Sans KR', sans-serif;
+      white-space: nowrap;
+    }
+    .tab-btn:hover { color: rgba(255,255,255,0.9); }
+    .tab-btn.active { color: var(--gold); border-bottom-color: var(--gold); }
+
+    /* 콘텐츠 */
+    .content { max-width: 1100px; margin: 0 auto; padding: 32px 16px; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* 플레이리스트 그리드 */
+    .playlist-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 40px;
+    }
+    .playlist-card {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      transition: box-shadow 0.2s, transform 0.2s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+      display: block;
+    }
+    .playlist-card:hover {
+      box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+      transform: translateY(-2px);
+    }
+    .playlist-thumb {
+      width: 100%;
+      aspect-ratio: 16/9;
+      object-fit: cover;
+      background: var(--navy-mid);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255,255,255,0.3);
+      font-size: 40px;
+    }
+    .playlist-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .playlist-info { padding: 14px 16px; }
+    .playlist-title {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 6px;
+      line-height: 1.4;
+    }
+    .playlist-meta {
+      font-size: 12px;
+      color: #888;
+    }
+    .playlist-badge {
+      display: inline-block;
+      background: var(--cream);
+      color: var(--navy);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      margin-top: 6px;
+      border: 1px solid var(--border);
+    }
+
+    /* 섹션 제목 */
+    .section-label {
+      font-family: 'Noto Serif KR', serif;
+      font-size: 18px;
+      color: var(--navy);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-label::before {
+      content: '';
+      width: 4px;
+      height: 20px;
+      background: var(--gold);
+      border-radius: 2px;
+    }
+
+    /* 푸터 */
+    footer {
+      background: var(--navy-deep);
+      color: rgba(255,255,255,0.5);
+      text-align: center;
+      padding: 24px;
+      font-size: 12px;
+      margin-top: 40px;
+    }
+    footer a { color: var(--gold); text-decoration: none; }
+
+    @media (max-width: 600px) {
+      .hero h1 { font-size: 22px; }
+      .playlist-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; }
+      .content { padding: 20px 12px; }
+    }
+  </style>
 </head>
 <body>
-  <h1>서대문교회 설교</h1>
+
+<header>
+  <a class="logo" href="/">서대문<span>교회</span> 설교</a>
+  <a class="home-link" href="https://schurch.kr">교회 홈</a>
+</header>
+
+<div class="hero">
+  <h1>설교 영상</h1>
+  <p>서대문교회 유튜브 채널</p>
+</div>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="showTab('sermon')">주요 설교</button>
+  <button class="tab-btn" onclick="showTab('bible')">성경강해</button>
+  <button class="tab-btn" onclick="showTab('retreat')">수양회/집회</button>
+  <button class="tab-btn" onclick="showTab('etc')">기타</button>
+</div>
+
+<div class="content">
+
+  <!-- 주요 설교 -->
+  <div class="tab-panel active" id="tab-sermon">
+    <div class="playlist-grid">
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7Ux_Cn8mHv8jpHJvwtixVG" target="_blank">
+        <div class="playlist-thumb"><img src="https://i.ytimg.com/vi/placeholder/mqdefault.jpg" onerror="this.parentElement.innerHTML='🎙'" alt="주일메세지"></div>
+        <div class="playlist-info">
+          <div class="playlist-title">주일메세지</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">534개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV6TX0lMnmreI-v_i8bmu34n" target="_blank">
+        <div class="playlist-thumb"><img src="https://i.ytimg.com/vi/placeholder/mqdefault.jpg" onerror="this.parentElement.innerHTML='🎙'" alt="수요메세지"></div>
+        <div class="playlist-info">
+          <div class="playlist-title">수요메세지</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">404개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7t43YTPldotiHtU4XjUQuf" target="_blank">
+        <div class="playlist-thumb"><img src="https://i.ytimg.com/vi/placeholder/mqdefault.jpg" onerror="this.parentElement.innerHTML='🎙'" alt="복음집회"></div>
+        <div class="playlist-info">
+          <div class="playlist-title">복음집회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">45개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV6Kea1hab3z3lfcl46A1XH8" target="_blank">
+        <div class="playlist-thumb"><img src="https://i.ytimg.com/vi/placeholder/mqdefault.jpg" onerror="this.parentElement.innerHTML='🎙'" alt="성도집회"></div>
+        <div class="playlist-info">
+          <div class="playlist-title">성도집회, 복음집회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">54개 영상</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- 성경강해 -->
+  <div class="tab-panel" id="tab-bible">
+    <div class="playlist-grid">
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7odhCGdWX6udf__Gq2S-O2" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">사사기 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7JIn7eU0NCY0zfJJxXEUOf" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">로마서 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7IzUJi6feMKcd473kzXOGx" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">말라기 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV4YJlrklJlMApbkG8PZEuBx" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">사무엘하 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV6RACqL6d6ArMNPO7y8kzz9" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">마가복음 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV4n_bhn_VEwRehdAA4kumnJ" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📖</div>
+        <div class="playlist-info">
+          <div class="playlist-title">룻기 강해</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- 수양회/집회 -->
+  <div class="tab-panel" id="tab-retreat">
+    <div class="playlist-grid">
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV6IGvQ5s4wBO09R69quEFcU" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2026 서대문 자매수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV5xNAiI0tjfKWLc0pZWRNpi" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2026년 수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV4f3zbaLJulPyefY1SmLIZ2" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2025년 수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV4tLgZzI9NrZdz28ANcUZ3J" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">여름수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV41uCCBBOiZu8hGImZ1f5TV" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">자매수양회 1부</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV7YTHdzHPwfRjwI0oMIa2tK" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2025년 수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">1개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLNpdx8ZYkUno" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2026년 수양회 상담자교육</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">2개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLRamHjDZGpY8" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2026년 수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">4개 영상</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLGagDlSZJfwE" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">⛺</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2026 서대문 자매수양회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">2개 영상</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- 기타 -->
+  <div class="tab-panel" id="tab-etc">
+    <div class="playlist-grid">
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV42pUWEvlHDoLYcZgaei_ji" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">✝️</div>
+        <div class="playlist-info">
+          <div class="playlist-title">그리스도께서 사랑하신 교회</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV5OaK1IR1XbQwekilbzT5Dp" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📚</div>
+        <div class="playlist-info">
+          <div class="playlist-title">연대기 성경요약강좌</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV6PQBgl2Dkov6z_M21n_Nwg" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">📢</div>
+        <div class="playlist-info">
+          <div class="playlist-title">교회소식/행사</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV5_kMnq2gVWGG7AcibvE009" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">🏠</div>
+        <div class="playlist-info">
+          <div class="playlist-title">행복한 가정생활</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV4RodhEXm67-NpR6RWLe0bT" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">🔔</div>
+        <div class="playlist-info">
+          <div class="playlist-title">서대문교회 알림영상</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+        </div>
+      </a>
+      <a class="playlist-card" href="https://www.youtube.com/playlist?list=PLrXjhLhkfyV59c2jbby_YzppQyI7ddBPU" target="_blank">
+        <div class="playlist-thumb" style="background:var(--navy-mid);color:rgba(255,255,255,0.4);font-size:36px;display:flex;align-items:center;justify-content:center;">💼</div>
+        <div class="playlist-info">
+          <div class="playlist-title">2025 제10차 성공적인 크리스천 직장생활 세미나</div>
+          <div class="playlist-meta">YouTube 재생목록</div>
+          <div class="playlist-badge">6개 영상</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+</div>
+
+<footer>
+  <div>서대문교회 설교 · <a href="https://schurch.kr">schurch.kr</a></div>
+  <div style="margin-top:8px; font-size:11px; color:rgba(255,255,255,0.3);">관리자 : 서대문교회 김남우</div>
+</footer>
+
+<script>
+function showTab(tab) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+}
+</script>
 </body>
 </html>
