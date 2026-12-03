@@ -459,34 +459,55 @@ async function loadLatest(tab) {
   const list = PLAYLISTS[tab];
   if (!list || list.length === 0) { wrap.style.display = 'none'; return; }
 
+  const playlist = list[0];
   wrap.style.display = '';
   document.getElementById('latestTitle').textContent = '불러오는 중...';
   document.getElementById('latestDate').textContent = '';
-  document.getElementById('latestPlaylist').textContent = '';
-  document.getElementById('latestIframe').src = '';
+  document.getElementById('latestPlaylist').innerHTML = `재생목록: <span>${playlist.title}</span>`;
 
-  // 첫 번째 플레이리스트에서 최신 영상 가져오기
-  const playlist = list[0];
-  const url = `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist.id}`;
-  try {
-    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
-    const data = await res.json();
-    const parser = new DOMParser();
-    const xml = parser.parseFromString(data.contents, 'text/xml');
-    const entry = xml.querySelector('entry');
-    if (!entry) { wrap.style.display = 'none'; return; }
+  // 방법1: corsproxy.io 로 RSS 시도
+  const rssUrl = `https://www.youtube.com/feeds/videos.xml?playlist_id=${playlist.id}`;
+  const proxies = [
+    `https://corsproxy.io/?${encodeURIComponent(rssUrl)}`,
+    `https://api.allorigins.win/get?url=${encodeURIComponent(rssUrl)}`
+  ];
 
-    const videoId = entry.querySelector('videoId')?.textContent || '';
-    const vtitle = entry.querySelector('title')?.textContent || '';
-    const published = entry.querySelector('published')?.textContent?.slice(0,10) || '';
+  for (let i = 0; i < proxies.length; i++) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(proxies[i], { signal: controller.signal });
+      clearTimeout(timer);
 
-    document.getElementById('latestTitle').textContent = vtitle;
-    document.getElementById('latestDate').textContent = published;
-    document.getElementById('latestPlaylist').innerHTML = `재생목록: <span>${playlist.title}</span>`;
-    document.getElementById('latestIframe').src = `https://www.youtube.com/embed/${videoId}`;
-  } catch(e) {
-    wrap.style.display = 'none';
+      let text;
+      if (proxies[i].includes('allorigins')) {
+        const data = await res.json();
+        text = data.contents;
+      } else {
+        text = await res.text();
+      }
+
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(text, 'text/xml');
+      const entry = xml.querySelector('entry');
+      if (!entry) continue;
+
+      const videoId = entry.querySelector('videoId')?.textContent || '';
+      const vtitle = entry.querySelector('title')?.textContent || '';
+      const published = entry.querySelector('published')?.textContent?.slice(0,10) || '';
+
+      document.getElementById('latestTitle').textContent = vtitle;
+      document.getElementById('latestDate').textContent = published;
+      document.getElementById('latestIframe').src = `https://www.youtube.com/embed/${videoId}`;
+      return;
+    } catch(e) { continue; }
   }
+
+  // 모든 프록시 실패 시 → 플레이리스트 iframe으로 대체
+  document.getElementById('latestTitle').textContent = playlist.title + ' — 최신 영상';
+  document.getElementById('latestDate').textContent = '';
+  document.getElementById('latestIframe').src =
+    `https://www.youtube.com/embed/videoseries?list=${playlist.id}`;
 }
 
 // ── 탭 전환 ──────────────────────────────────────
