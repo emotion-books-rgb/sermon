@@ -200,6 +200,19 @@
     .modal-player { position: relative; width: 100%; aspect-ratio: 16/9; }
     .modal-player iframe { width: 100%; height: 100%; border: none; display: block; }
 
+    /* 최신 영상 */
+    .latest-wrap { background: var(--navy-deep); padding: 24px 0 28px; border-bottom: 2px solid var(--gold); }
+    .latest-inner { max-width: 1100px; margin: 0 auto; padding: 0 16px; display: flex; gap: 24px; align-items: flex-start; }
+    .latest-label { font-size: 11px; color: var(--gold); letter-spacing: 2px; margin-bottom: 10px; font-family: 'Noto Serif KR', serif; }
+    .latest-player { flex: 1; min-width: 0; }
+    .latest-player iframe { width: 100%; aspect-ratio: 16/9; border: none; border-radius: 8px; display: block; }
+    .latest-info { width: 260px; flex-shrink: 0; color: #fff; }
+    .latest-title { font-size: 15px; font-weight: 500; line-height: 1.5; margin-bottom: 8px; }
+    .latest-date { font-size: 12px; color: rgba(255,255,255,0.4); margin-bottom: 12px; }
+    .latest-src { font-size: 12px; color: rgba(255,255,255,0.45); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 12px; }
+    .latest-src span { color: var(--gold); }
+    @media (max-width: 700px) { .latest-inner { flex-direction: column; } .latest-info { width: 100%; } }
+
     /* 푸터 */
     footer { background: var(--navy-deep); color: rgba(255,255,255,0.4); text-align: center; padding: 24px; font-size: 12px; }
     footer a { color: var(--gold); text-decoration: none; }
@@ -235,6 +248,21 @@
   <p>서대문교회 유튜브 채널</p>
 </div>
 
+<!-- 최신 영상 -->
+<div id="latestWrap" class="latest-wrap" style="display:none;">
+  <div class="latest-inner">
+    <div class="latest-player">
+      <div class="latest-label">최신 영상</div>
+      <iframe id="latestIframe" src="" allowfullscreen allow="autoplay; encrypted-media"></iframe>
+    </div>
+    <div class="latest-info">
+      <div class="latest-label">지금 재생 중</div>
+      <div class="latest-title" id="latestTitle"></div>
+      <div class="latest-date" id="latestDate"></div>
+      <div class="latest-src" id="latestSrc"></div>
+    </div>
+  </div>
+</div>
 
 <div class="content">
 
@@ -274,6 +302,9 @@
 </footer>
 
 <script>
+// ── API 키 ──────────────────────────────────────────
+const YT_API_KEY = 'AIzaSyAtXb5ByorpX1zB2a1P-yLLDzwI-aszJ9g';
+
 // ── 데이터 ──────────────────────────────────────────
 const TABS = {
   home: null, // 전체
@@ -357,33 +388,39 @@ async function openPlaylist(listId, title) {
   document.getElementById('videoList').innerHTML = '<div class="loading">영상 목록 불러오는 중</div>';
   updateBreadcrumb();
 
-  // YouTube RSS로 영상 목록 가져오기
-  const url = `https://www.youtube.com/feeds/videos.xml?playlist_id=${listId}`;
+  // YouTube Data API로 영상 목록 가져오기
   try {
-    const res = await fetch(`https://api.allorigins.win/get?url=${encodeURIComponent(url)}`);
-    const data = await res.json();
-    const parser = new DOMParser();
-    const xml = parser.parseFromString(data.contents, 'text/xml');
-    const entries = Array.from(xml.querySelectorAll('entry'));
+    let allItems = [];
+    let pageToken = '';
+    do {
+      const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${listId}&key=${YT_API_KEY}${pageToken ? '&pageToken=' + pageToken : ''}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data.error) throw new Error(data.error.message);
+      allItems = allItems.concat(data.items || []);
+      pageToken = data.nextPageToken || '';
+    } while (pageToken);
 
-    document.getElementById('videoListCount').textContent = `${entries.length}개`;
+    document.getElementById('videoListCount').textContent = `${allItems.length}개`;
 
-    if (entries.length === 0) {
+    if (allItems.length === 0) {
       document.getElementById('videoList').innerHTML = '<div class="loading" style="color:#aaa;">영상이 없습니다.</div>';
       return;
     }
 
     document.getElementById('videoList').innerHTML = `<div class="video-list">${
-      entries.map((e, i) => {
-        const videoId = e.querySelector('videoId')?.textContent || '';
-        const vtitle = e.querySelector('title')?.textContent || '';
-        const published = e.querySelector('published')?.textContent?.slice(0,10) || '';
-        const thumb = `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`;
+      allItems.map((item, i) => {
+        const sn = item.snippet;
+        const videoId = sn.resourceId?.videoId || '';
+        const vtitle = sn.title || '';
+        const published = (sn.publishedAt || '').slice(0, 10);
+        const thumb = sn.thumbnails?.medium?.url || sn.thumbnails?.default?.url || '';
+        const safeTitle = vtitle.replace(/'/g, "\\'");
         return `
-          <div class="video-item" onclick="playVideo('${videoId}','${vtitle.replace(/'/g,"\\'")}')">
+          <div class="video-item" onclick="playVideo('${videoId}','${safeTitle}')">
             <span class="video-num">${i+1}</span>
             <div class="video-thumb-wrap">
-              <img src="${thumb}" alt="${vtitle}" loading="lazy">
+              ${thumb ? `<img src="${thumb}" alt="${vtitle}" loading="lazy">` : '<div class="thumb-placeholder"></div>'}
               <div class="play-icon"><svg viewBox="0 0 48 48" fill="none"><circle cx="24" cy="24" r="24" fill="rgba(0,0,0,0.5)"/><polygon points="18,12 38,24 18,36" fill="white"/></svg></div>
             </div>
             <div class="video-info">
@@ -395,8 +432,47 @@ async function openPlaylist(listId, title) {
     }</div>`;
   } catch(e) {
     document.getElementById('videoList').innerHTML =
-      `<div class="loading" style="color:#aaa;">영상 목록을 불러올 수 없습니다.<br><br>
-      <a href="https://www.youtube.com/playlist?list=${listId}" target="_blank" style="color:var(--gold);">YouTube에서 보기</a></div>`;
+      `<div class="loading" style="color:#aaa;">영상 목록을 불러올 수 없습니다.<br><small style="color:#666;">${e.message}</small><br><br>
+      <a href="https://www.youtube.com/playlist?list=${listId}" target="_blank" style="color:var(--gold);">YouTube에서 보기 ↗</a></div>`;
+  }
+}
+
+// ── 최신 영상 로드 ──────────────────────────────────
+async function loadLatest(tab) {
+  const wrap = document.getElementById('latestWrap');
+  if (tab === 'home') { wrap.style.display = 'none'; return; }
+
+  const playlists = PLAYLISTS[tab] || [];
+  if (playlists.length === 0) { wrap.style.display = 'none'; return; }
+
+  // 첫 번째 플레이리스트의 최신 영상
+  const listId = playlists[0].id;
+  wrap.style.display = '';
+  document.getElementById('latestIframe').src = '';
+  document.getElementById('latestTitle').textContent = '불러오는 중…';
+  document.getElementById('latestDate').textContent = '';
+  document.getElementById('latestSrc').innerHTML = '';
+
+  try {
+    const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=1&playlistId=${listId}&key=${YT_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error.message);
+    const item = (data.items || [])[0];
+    if (!item) { wrap.style.display = 'none'; return; }
+
+    const sn = item.snippet;
+    const videoId = sn.resourceId?.videoId || '';
+    const vtitle = sn.title || '';
+    const published = (sn.publishedAt || '').slice(0, 10);
+    const srcTitle = playlists[0].title;
+
+    document.getElementById('latestIframe').src = `https://www.youtube.com/embed/${videoId}`;
+    document.getElementById('latestTitle').textContent = vtitle;
+    document.getElementById('latestDate').textContent = published;
+    document.getElementById('latestSrc').innerHTML = `재생목록: <span>${srcTitle}</span>`;
+  } catch(e) {
+    wrap.style.display = 'none';
   }
 }
 
@@ -434,6 +510,7 @@ function goTab(tab) {
 
   renderPlaylists(tab);
   updateBreadcrumb();
+  loadLatest(tab);
 }
 
 function goBackToList() {
